@@ -37,6 +37,17 @@ public class IotDevice
         return device;
     }
 
+    public bool ConfigureSafeRange(decimal safeTemperatureMin, decimal safeTemperatureMax, decimal impactThreshold)
+    {
+        if (safeTemperatureMin >= safeTemperatureMax || impactThreshold <= 0)
+            return false;
+
+        SafeTemperatureMin = safeTemperatureMin;
+        SafeTemperatureMax = safeTemperatureMax;
+        ImpactThreshold = impactThreshold;
+        return true;
+    }
+
     public void GoOffline()
     {
         Status = DeviceStatus.Offline;
