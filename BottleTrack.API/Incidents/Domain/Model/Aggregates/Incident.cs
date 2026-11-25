@@ -67,20 +67,32 @@ public class Incident
         Evidences.Add(evidence);
     }
 
-    public void StartReview()
+    public bool StartReview()
     {
+        if (Status != IncidentStatus.Reported)
+            return false;
+
         Status = IncidentStatus.UnderReview;
+        return true;
     }
 
-    public void Resolve(string resolution)
+    public bool Resolve(string resolution)
     {
+        if (Status != IncidentStatus.UnderReview)
+            return false;
+
         Resolution = resolution.Trim();
         Status = IncidentStatus.Resolved;
         ResolvedAt = DateTime.UtcNow;
+        return true;
     }
 
-    public void Close()
+    public bool Close()
     {
+        if (Status != IncidentStatus.Resolved)
+            return false;
+
         Status = IncidentStatus.Closed;
+        return true;
     }
 }
