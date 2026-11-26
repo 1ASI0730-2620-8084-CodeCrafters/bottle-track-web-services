@@ -2,6 +2,7 @@ using System.Net.Mime;
 using BottleTrack.API.Monitoring.Application.Errors;
 using BottleTrack.API.Monitoring.Application.Services;
 using BottleTrack.API.Monitoring.Domain.Model.Aggregates;
+using BottleTrack.API.Monitoring.Domain.Model.Commands;
 using BottleTrack.API.Monitoring.Domain.Model.Queries;
 using BottleTrack.API.Monitoring.Interfaces.Rest.Resources;
 using BottleTrack.API.Monitoring.Interfaces.Rest.Transform;
@@ -42,6 +43,22 @@ public class IotDevicesController : ControllerBase
         return result.Fold<ActionResult>(
             device => CreatedAtAction(nameof(GetIotDeviceById), new { id = device.Id },
                 IotDeviceAssembler.ToResource(device)),
+            error => ErrorResult(error));
+    }
+
+    [HttpPost("{id:guid}/safe-ranges")]
+    [ProducesResponseType(typeof(IotDeviceResource), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> ConfigureSafeRange(Guid id, [FromBody] ConfigureSafeRangeResource resource,
+        CancellationToken cancellationToken)
+    {
+        var command = new ConfigureSafeRangeCommand(id, resource.SafeTemperatureMin, resource.SafeTemperatureMax,
+            resource.ImpactThreshold);
+        var result = await iotDeviceCommandService.Handle(command, cancellationToken);
+
+        return result.Fold<ActionResult>(
+            device => Ok(IotDeviceAssembler.ToResource(device)),
             error => ErrorResult(error));
     }
 
