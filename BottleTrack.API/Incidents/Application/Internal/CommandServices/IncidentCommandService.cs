@@ -66,7 +66,43 @@ public class IncidentCommandService : IIncidentCommandService
         if (incident == null)
             return Result<Incident, IncidentError>.Failure(IncidentError.IncidentNotFound);
 
-        incident.Resolve(command.Resolution);
+        if (!incident.Resolve(command.Resolution))
+            return Result<Incident, IncidentError>.Failure(IncidentError.InvalidIncidentTransition);
+
+
+        incidentRepository.Update(incident);
+        await unitOfWork.CompleteAsync(cancellationToken);
+
+        return Result<Incident, IncidentError>.Success(incident);
+    }
+
+    public async Task<Result<Incident, IncidentError>> Handle(StartIncidentReviewCommand command,
+        CancellationToken cancellationToken = default)
+    {
+        Incident? incident = await incidentRepository.FindByIdWithEvidencesAsync(command.IncidentId, cancellationToken);
+
+        if (incident == null)
+            return Result<Incident, IncidentError>.Failure(IncidentError.IncidentNotFound);
+
+        if (!incident.StartReview())
+            return Result<Incident, IncidentError>.Failure(IncidentError.InvalidIncidentTransition);
+
+        incidentRepository.Update(incident);
+        await unitOfWork.CompleteAsync(cancellationToken);
+
+        return Result<Incident, IncidentError>.Success(incident);
+    }
+
+    public async Task<Result<Incident, IncidentError>> Handle(CloseIncidentCommand command,
+        CancellationToken cancellationToken = default)
+    {
+        Incident? incident = await incidentRepository.FindByIdWithEvidencesAsync(command.IncidentId, cancellationToken);
+
+        if (incident == null)
+            return Result<Incident, IncidentError>.Failure(IncidentError.IncidentNotFound);
+
+        if (!incident.Close())
+            return Result<Incident, IncidentError>.Failure(IncidentError.InvalidIncidentTransition);
 
         incidentRepository.Update(incident);
         await unitOfWork.CompleteAsync(cancellationToken);
