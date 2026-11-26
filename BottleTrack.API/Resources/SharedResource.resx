@@ -135,4 +135,7 @@
     <data name="InvalidStatusChange" xml:space="preserve">
         <value>The requested status change is not allowed.</value>
     </data>
+    <data name="InvalidIncidentTransition" xml:space="preserve">
+        <value>The incident cannot change to that status.</value>
+    </data>
 </root>

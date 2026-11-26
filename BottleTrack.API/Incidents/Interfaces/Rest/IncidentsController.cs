@@ -64,11 +64,38 @@ public class IncidentsController : ControllerBase
     [ProducesResponseType(typeof(IncidentResource), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<ActionResult> ResolveIncident(Guid id, [FromBody] ResolveIncidentResource resource,
         CancellationToken cancellationToken)
     {
         var command = new ResolveIncidentCommand(id, resource.Resolution);
         var result = await incidentCommandService.Handle(command, cancellationToken);
+
+        return result.Fold<ActionResult>(
+            incident => Ok(IncidentAssembler.ToResource(incident)),
+            error => ErrorResult(error));
+    }
+
+    [HttpPost("{id:guid}/reviews")]
+    [ProducesResponseType(typeof(IncidentResource), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> StartIncidentReview(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await incidentCommandService.Handle(new StartIncidentReviewCommand(id), cancellationToken);
+
+        return result.Fold<ActionResult>(
+            incident => Ok(IncidentAssembler.ToResource(incident)),
+            error => ErrorResult(error));
+    }
+
+    [HttpPost("{id:guid}/closures")]
+    [ProducesResponseType(typeof(IncidentResource), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> CloseIncident(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await incidentCommandService.Handle(new CloseIncidentCommand(id), cancellationToken);
 
         return result.Fold<ActionResult>(
             incident => Ok(IncidentAssembler.ToResource(incident)),
@@ -109,6 +136,9 @@ public class IncidentsController : ControllerBase
 
         if (error == IncidentError.IncidentNotFound)
             statusCode = StatusCodes.Status404NotFound;
+
+        if (error == IncidentError.InvalidIncidentTransition)
+            statusCode = StatusCodes.Status409Conflict;
 
         return Problem(detail: localizer[error.ToString()].Value, statusCode: statusCode);
     }
