@@ -9,4 +9,7 @@ public interface IIotDeviceCommandService
 {
     Task<Result<IotDevice, IotDeviceError>> Handle(RegisterIotDeviceCommand command,
         CancellationToken cancellationToken = default);
+
+    Task<Result<IotDevice, IotDeviceError>> Handle(ConfigureSafeRangeCommand command,
+        CancellationToken cancellationToken = default);
 }

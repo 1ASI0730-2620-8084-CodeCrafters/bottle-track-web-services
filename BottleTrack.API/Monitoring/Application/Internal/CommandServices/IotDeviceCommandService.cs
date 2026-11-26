@@ -39,4 +39,24 @@ public class IotDeviceCommandService : IIotDeviceCommandService
 
         return Result<IotDevice, IotDeviceError>.Success(device);
     }
+
+    public async Task<Result<IotDevice, IotDeviceError>> Handle(ConfigureSafeRangeCommand command,
+        CancellationToken cancellationToken = default)
+    {
+        IotDevice? device = await iotDeviceRepository.FindByIdAsync(command.IotDeviceId, cancellationToken);
+
+        if (device == null)
+            return Result<IotDevice, IotDeviceError>.Failure(IotDeviceError.IotDeviceNotFound);
+
+        bool configured = device.ConfigureSafeRange(command.SafeTemperatureMin, command.SafeTemperatureMax,
+            command.ImpactThreshold);
+
+        if (!configured)
+            return Result<IotDevice, IotDeviceError>.Failure(IotDeviceError.InvalidIotDeviceData);
+
+        iotDeviceRepository.Update(device);
+        await unitOfWork.CompleteAsync(cancellationToken);
+
+        return Result<IotDevice, IotDeviceError>.Success(device);
+    }
 }
