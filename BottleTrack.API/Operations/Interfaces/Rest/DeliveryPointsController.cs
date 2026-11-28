@@ -2,6 +2,7 @@ using System.Net.Mime;
 using BottleTrack.API.Operations.Application.Errors;
 using BottleTrack.API.Operations.Application.Services;
 using BottleTrack.API.Operations.Domain.Model.Aggregates;
+using BottleTrack.API.Operations.Domain.Model.Entities;
 using BottleTrack.API.Operations.Domain.Model.Queries;
 using BottleTrack.API.Operations.Interfaces.Rest.Resources;
 using BottleTrack.API.Operations.Interfaces.Rest.Transform;
@@ -19,11 +20,14 @@ public class DeliveryPointsController : ControllerBase
 {
     private readonly IDeliveryPointCommandService deliveryPointCommandService;
     private readonly IDeliveryPointQueryService deliveryPointQueryService;
+    private readonly ITransportOperationQueryService transportOperationQueryService;
     private readonly IStringLocalizer<SharedResource> localizer;
 
     public DeliveryPointsController(IDeliveryPointCommandService deliveryPointCommandService,
-        IDeliveryPointQueryService deliveryPointQueryService, IStringLocalizer<SharedResource> localizer)
+        IDeliveryPointQueryService deliveryPointQueryService, IStringLocalizer<SharedResource> localizer,
+        ITransportOperationQueryService transportOperationQueryService)
     {
+        this.transportOperationQueryService = transportOperationQueryService;
         this.deliveryPointCommandService = deliveryPointCommandService;
         this.deliveryPointQueryService = deliveryPointQueryService;
         this.localizer = localizer;
@@ -69,6 +73,33 @@ public class DeliveryPointsController : ControllerBase
         List<DeliveryPointResource> resources = new List<DeliveryPointResource>();
         foreach (DeliveryPoint deliveryPoint in deliveryPoints)
             resources.Add(DeliveryPointAssembler.ToResource(deliveryPoint));
+
+        return Ok(resources);
+    }
+
+    [HttpGet("{id:guid}/deliveries")]
+    [ProducesResponseType(typeof(IEnumerable<DeliveryResource>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> GetDeliveriesByDeliveryPointId(Guid id, CancellationToken cancellationToken)
+    {
+        DeliveryPoint? deliveryPoint = await deliveryPointQueryService.Handle(new GetDeliveryPointByIdQuery(id),
+            cancellationToken);
+
+        if (deliveryPoint == null)
+            return ErrorResult(DeliveryPointError.DeliveryPointNotFound);
+
+        IEnumerable<TransportOperation> operations = await transportOperationQueryService.Handle(
+            new GetTransportOperationsByDeliveryPointIdQuery(id), cancellationToken);
+
+        List<DeliveryResource> resources = new List<DeliveryResource>();
+        foreach (TransportOperation operation in operations)
+        {
+            foreach (DeliveryStop stop in operation.DeliveryStops)
+            {
+                if (stop.DeliveryPointId == id)
+                    resources.Add(DeliveryAssembler.ToResource(operation, stop));
+            }
+        }
 
         return Ok(resources);
     }
