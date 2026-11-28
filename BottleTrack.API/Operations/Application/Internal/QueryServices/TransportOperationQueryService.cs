@@ -25,4 +25,10 @@ public class TransportOperationQueryService : ITransportOperationQueryService
     {
         return await transportOperationRepository.ListByOrganizationAsync(query.OrganizationId, cancellationToken);
     }
+
+    public async Task<IEnumerable<TransportOperation>> Handle(GetTransportOperationsByDeliveryPointIdQuery query,
+        CancellationToken cancellationToken = default)
+    {
+        return await transportOperationRepository.ListByDeliveryPointAsync(query.DeliveryPointId, cancellationToken);
+    }
 }

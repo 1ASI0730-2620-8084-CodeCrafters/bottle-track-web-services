@@ -15,4 +15,10 @@ public interface IIncidentCommandService
 
     Task<Result<Incident, IncidentError>> Handle(ResolveIncidentCommand command,
         CancellationToken cancellationToken = default);
+
+    Task<Result<Incident, IncidentError>> Handle(StartIncidentReviewCommand command,
+        CancellationToken cancellationToken = default);
+
+    Task<Result<Incident, IncidentError>> Handle(CloseIncidentCommand command,
+        CancellationToken cancellationToken = default);
 }

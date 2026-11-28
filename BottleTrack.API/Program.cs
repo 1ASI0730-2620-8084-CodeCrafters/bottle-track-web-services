@@ -31,6 +31,7 @@ using BottleTrack.API.Shared.Domain.Repositories;
 using BottleTrack.API.Shared.Infrastructure.Interfaces.Asp.Configuration;
 using BottleTrack.API.Shared.Infrastructure.Persistence.EntityFrameworkCore.Configuration;
 using BottleTrack.API.Shared.Infrastructure.Persistence.EntityFrameworkCore.Repositories;
+using BottleTrack.API.Shared.Interfaces.Rest.Serialization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -40,6 +41,9 @@ using BottleTrack.API.Iam.Infrastructure.Tokens;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
+using BottleTrack.API.Fleet.Application.ACL;
+using BottleTrack.API.Fleet.Interfaces.ACL;
+using BottleTrack.API.Operations.Application.Internal.OutboundServices;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -48,7 +52,10 @@ builder.Services.AddLocalization();
 builder.Services.AddRouting(options => options.LowercaseUrls = false);
 builder.Services.AddControllers(options => options.Conventions.Add(new KebabCaseRouteNamingConvention()))
     .AddJsonOptions(options =>
-        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower)))
+    {
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower));
+        options.JsonSerializerOptions.Converters.Add(new UtcDateTimeConverter());
+    })
     .AddDataAnnotationsLocalization(options =>
         options.DataAnnotationLocalizerProvider = (_, factory) => factory.Create(typeof(SharedResource)))
     .ConfigureApiBehaviorOptions(options =>
@@ -128,6 +135,7 @@ builder.Services.AddScoped<IVehicleCommandService, VehicleCommandService>();
 builder.Services.AddScoped<IVehicleQueryService, VehicleQueryService>();
 builder.Services.AddScoped<IDriverCommandService, DriverCommandService>();
 builder.Services.AddScoped<IDriverQueryService, DriverQueryService>();
+builder.Services.AddScoped<IFleetContextFacade, FleetContextFacade>();
 
 builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("Jwt"));
 builder.Services.AddScoped<ITokenService, JwtTokenService>();
@@ -141,6 +149,7 @@ builder.Services.AddScoped<IDeliveryPointRepository, DeliveryPointRepository>();
 builder.Services.AddScoped<IDeliveryPointCommandService, DeliveryPointCommandService>();
 builder.Services.AddScoped<IDeliveryPointQueryService, DeliveryPointQueryService>();
 builder.Services.AddScoped<ITransportOperationRepository, TransportOperationRepository>();
+builder.Services.AddScoped<ExternalFleetService>();
 builder.Services.AddScoped<ITransportOperationCommandService, TransportOperationCommandService>();
 builder.Services.AddScoped<ITransportOperationQueryService, TransportOperationQueryService>();
 

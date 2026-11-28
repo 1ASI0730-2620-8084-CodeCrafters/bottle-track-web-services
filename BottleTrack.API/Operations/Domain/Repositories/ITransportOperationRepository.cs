@@ -10,5 +10,8 @@ public interface ITransportOperationRepository : IBaseRepository<TransportOperat
     Task<IEnumerable<TransportOperation>> ListByOrganizationAsync(Guid organizationId,
         CancellationToken cancellationToken = default);
 
+    Task<IEnumerable<TransportOperation>> ListByDeliveryPointAsync(Guid deliveryPointId,
+        CancellationToken cancellationToken = default);
+
     Task<int> CountAsync(CancellationToken cancellationToken = default);
 }

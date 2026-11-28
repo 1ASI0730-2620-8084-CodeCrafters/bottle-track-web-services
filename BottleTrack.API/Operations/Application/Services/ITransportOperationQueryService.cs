@@ -10,4 +10,7 @@ public interface ITransportOperationQueryService
 
     Task<IEnumerable<TransportOperation>> Handle(GetTransportOperationsByOrganizationIdQuery query,
         CancellationToken cancellationToken = default);
+
+    Task<IEnumerable<TransportOperation>> Handle(GetTransportOperationsByDeliveryPointIdQuery query,
+        CancellationToken cancellationToken = default);
 }
