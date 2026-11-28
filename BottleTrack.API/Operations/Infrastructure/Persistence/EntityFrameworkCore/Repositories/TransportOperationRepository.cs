@@ -28,6 +28,16 @@ public class TransportOperationRepository : BaseRepository<TransportOperation>, 
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IEnumerable<TransportOperation>> ListByDeliveryPointAsync(Guid deliveryPointId,
+        CancellationToken cancellationToken = default)
+    {
+        return await Context.Set<TransportOperation>()
+            .Include(operation => operation.DeliveryStops)
+            .Where(operation => operation.DeliveryStops.Any(stop => stop.DeliveryPointId == deliveryPointId))
+            .OrderByDescending(operation => operation.ScheduledDate)
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<int> CountAsync(CancellationToken cancellationToken = default)
     {
         return await Context.Set<TransportOperation>().CountAsync(cancellationToken);
