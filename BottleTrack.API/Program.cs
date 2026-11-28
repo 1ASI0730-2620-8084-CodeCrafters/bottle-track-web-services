@@ -31,6 +31,7 @@ using BottleTrack.API.Shared.Domain.Repositories;
 using BottleTrack.API.Shared.Infrastructure.Interfaces.Asp.Configuration;
 using BottleTrack.API.Shared.Infrastructure.Persistence.EntityFrameworkCore.Configuration;
 using BottleTrack.API.Shared.Infrastructure.Persistence.EntityFrameworkCore.Repositories;
+using BottleTrack.API.Shared.Interfaces.Rest.Serialization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -51,7 +52,10 @@ builder.Services.AddLocalization();
 builder.Services.AddRouting(options => options.LowercaseUrls = false);
 builder.Services.AddControllers(options => options.Conventions.Add(new KebabCaseRouteNamingConvention()))
     .AddJsonOptions(options =>
-        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower)))
+    {
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower));
+        options.JsonSerializerOptions.Converters.Add(new UtcDateTimeConverter());
+    })
     .AddDataAnnotationsLocalization(options =>
         options.DataAnnotationLocalizerProvider = (_, factory) => factory.Create(typeof(SharedResource)))
     .ConfigureApiBehaviorOptions(options =>
